@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+import logging
 from typing import Any
 
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
@@ -28,6 +29,8 @@ from .const import (
     MAX_UNITS,
     MERGE_WINDOW,
 )
+
+_LOGGER = logging.getLogger(__name__)
 
 
 @dataclass(slots=True)
@@ -106,6 +109,9 @@ class AlamosAlarmManager:
         # Last test alarm / recall per kind, to drop the repeated webhooks
         # aPager PRO sends for every alarmed unit.
         self._recent: dict[str, tuple[datetime, str | None]] = {}
+        # Set when the state was handed over by a reload, which takes
+        # precedence over the restored states of the entities.
+        self._snapshot_loaded = False
 
     @callback
     def async_add_listener(self, update_callback: Callable[[], None]) -> CALLBACK_TYPE:
@@ -167,7 +173,8 @@ class AlamosAlarmManager:
         Returns False if the webhook was merged into the active alarm because
         aPager PRO sent it for another unit of the same alarm. Webhooks without
         a keyword (e.g. a unit whose webhook does not transmit it) are merged
-        too, so they cannot overwrite the keyword of the running alarm.
+        too, so they cannot overwrite the keyword of the running alarm. A
+        webhook without a keyword right after a recall belongs to the recall.
         Every webhook counts an alarm once, merged or not.
         """
         state = self.state
@@ -200,6 +207,13 @@ class AlamosAlarmManager:
                 self._notify_webhook(
                     webhook, event_type, self._alarm_event_data(unit, data, webhook)
                 )
+            return False
+
+        if keyword is None and self._recalled_within(now, MERGE_WINDOW):
+            # aPager PRO reports the cancellation to the cancelled unit as an
+            # alarm without keyword, right after the recall webhook. It
+            # belongs to the recall and must not start a new alarm.
+            _LOGGER.debug("Alarm without keyword merged into the last recall")
             return False
 
         if state.active:
@@ -320,6 +334,11 @@ class AlamosAlarmManager:
             self._notify_webhook(webhook, EVENT_TYPE_CLEARED, event_data)
         return reported
 
+    def _recalled_within(self, now: datetime, window: timedelta) -> bool:
+        """Return True if a recall was received within the window."""
+        last = self._recent.get("recall")
+        return last is not None and now - last[0] <= window
+
     @callback
     def _is_repeat(self, kind: str, keyword: str | None) -> bool:
         now = dt_util.utcnow()
@@ -418,6 +437,38 @@ class AlamosAlarmManager:
             self.state.last_alarm = last_alarm
 
     @callback
+    def async_restore_alarm(
+        self,
+        *,
+        active: bool,
+        keyword: str | None,
+        unit: str | None,
+        units: list[str],
+        source: str | None,
+        data: dict[str, Any],
+        last_alarm: datetime | None,
+    ) -> None:
+        """Restore the last alarm after a restart.
+
+        A running alarm is only restored with its start time, so the auto
+        reset can end it; ``async_resume`` schedules that once all entities
+        are set up. Nothing is restored over a state handed over by a reload
+        or an alarm which already arrived.
+        """
+        state = self.state
+        if self._snapshot_loaded or state.active or state.alarm_webhooks:
+            return
+        state.active = active and last_alarm is not None
+        state.keyword = keyword
+        state.unit = unit
+        state.units = self._sort_units(list(units))
+        state.source = source
+        state.data = data
+        if last_alarm is not None:
+            state.last_alarm = last_alarm
+        self._notify()
+
+    @callback
     def async_snapshot(self) -> AlarmSnapshot:
         """Return the state to hand over when the config entry reloads."""
         return AlarmSnapshot(state=self.state, recent=self._recent)
@@ -431,6 +482,7 @@ class AlamosAlarmManager:
         """
         self.state = snapshot.state
         self._recent = snapshot.recent
+        self._snapshot_loaded = True
         # The favorite unit may have changed with the options.
         self.state.units = self._sort_units(self.state.units)
         if self.state.units:
@@ -438,7 +490,7 @@ class AlamosAlarmManager:
 
     @callback
     def async_resume(self) -> None:
-        """Schedule the auto reset of a running alarm taken over on reload.
+        """Schedule the auto reset of a running alarm taken over or restored.
 
         The reset time counts from the start of the alarm, also if it was
         changed with the options; a reset which is already due ends the alarm
