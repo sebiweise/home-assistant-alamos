@@ -8,6 +8,7 @@ from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_capture_events,
     async_fire_time_changed,
+    mock_restore_cache,
     mock_restore_cache_with_extra_data,
 )
 import voluptuous as vol
@@ -28,6 +29,7 @@ from custom_components.alamos.const import (
     EVENT_ALARM,
     EVENT_ALARM_CLEARED,
     FEEDBACK_PATH,
+    FEEDBACK_WINDOW,
     MAX_UNIT_LENGTH,
     MAX_UNITS,
 )
@@ -37,6 +39,7 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
 
 WEBHOOK_ID = "test_webhook"
 FEEDBACK_URL = f"{DEFAULT_API_URL}{FEEDBACK_PATH}"
@@ -488,6 +491,121 @@ async def test_webhook_recall(hass: HomeAssistant, hass_client_no_auth) -> None:
     await client.get(f"/api/webhook/{WEBHOOK_ID}?event=clear")
     await hass.async_block_till_done()
     assert len(cleared) == 2
+
+
+async def test_alarm_without_keyword_after_recall(
+    hass: HomeAssistant, hass_client_no_auth, freezer
+) -> None:
+    """The cancellation aPager PRO sends right after a recall is no new alarm."""
+    await _setup(hass)
+    alarms = async_capture_events(hass, EVENT_ALARM)
+    cleared = async_capture_events(hass, EVENT_ALARM_CLEARED)
+    client = await hass_client_no_auth()
+    url = f"/api/webhook/{WEBHOOK_ID}"
+
+    await client.post(url, json={"keyword": "BMA", "unit": "IuK"})
+    freezer.tick(timedelta(minutes=8))
+    resp = await client.post(f"{url}?event=recall", json={"unit": "Abbruch IuK"})
+    assert await resp.text() == "cleared"
+    resp = await client.post(url, json={"unit": "IuK"})
+    assert await resp.text() == "merged"
+    await hass.async_block_till_done()
+
+    assert hass.states.get("binary_sensor.feuerwehr_alarm").state == "off"
+    assert hass.states.get("sensor.feuerwehr_keyword").state == "BMA"
+    assert hass.states.get("sensor.feuerwehr_alarm_count").state == "1"
+    assert len(alarms) == 1
+    assert len(cleared) == 1
+
+    # An alarm with a keyword right after a recall is a new alarm.
+    resp = await client.post(url, json={"keyword": "F3", "unit": "LZ1"})
+    assert await resp.text() == "ok"
+    await client.post(f"{url}?event=recall", json={"unit": "Abbruch LZ1"})
+    # So is an alarm without a keyword once the recall is over.
+    freezer.tick(timedelta(seconds=31))
+    resp = await client.post(url, json={"unit": "IuK"})
+    assert await resp.text() == "ok"
+    await hass.async_block_till_done()
+    assert hass.states.get("binary_sensor.feuerwehr_alarm").state == "on"
+    assert hass.states.get("sensor.feuerwehr_alarm_count").state == "3"
+
+
+async def test_restore_running_alarm(hass: HomeAssistant, freezer) -> None:
+    """A running alarm survives a restart and still ends with the auto reset."""
+    started = dt_util.utcnow() - timedelta(minutes=10)
+    mock_restore_cache(
+        hass,
+        [
+            State(
+                "binary_sensor.feuerwehr_alarm",
+                "on",
+                {
+                    "keyword": "F3",
+                    "unit": "LZ2",
+                    "units": ["LZ2", "IuK"],
+                    "source": "POST",
+                    "data": {"keyword": "F3", "unit": "LZ2"},
+                    "feedback_deadline": (started + FEEDBACK_WINDOW).isoformat(),
+                },
+            )
+        ],
+    )
+    await _setup(hass)
+    cleared = async_capture_events(hass, EVENT_ALARM_CLEARED)
+
+    state = hass.states.get("binary_sensor.feuerwehr_alarm")
+    assert state.state == "on"
+    assert state.attributes["units"] == ["LZ2", "IuK"]
+    assert state.attributes["data"] == {"keyword": "F3", "unit": "LZ2"}
+    assert hass.states.get("sensor.feuerwehr_keyword").state == "F3"
+    assert hass.states.get("sensor.feuerwehr_unit").state == "LZ2, IuK"
+
+    freezer.tick(timedelta(minutes=19))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert hass.states.get("binary_sensor.feuerwehr_alarm").state == "on"
+    freezer.tick(timedelta(minutes=2))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert hass.states.get("binary_sensor.feuerwehr_alarm").state == "off"
+    assert len(cleared) == 1
+
+
+async def test_restore_overdue_and_ended_alarm(hass: HomeAssistant) -> None:
+    """An alarm whose reset passed during the restart ends; an ended one stays."""
+    started = dt_util.utcnow() - timedelta(hours=1)
+    mock_restore_cache(
+        hass,
+        [
+            State(
+                "binary_sensor.feuerwehr_alarm",
+                "on",
+                {
+                    "keyword": "BMA",
+                    "units": ["LZ1"],
+                    "feedback_deadline": (started + FEEDBACK_WINDOW).isoformat(),
+                },
+            )
+        ],
+    )
+    cleared = async_capture_events(hass, EVENT_ALARM_CLEARED)
+    await _setup(hass)
+
+    assert hass.states.get("binary_sensor.feuerwehr_alarm").state == "off"
+    assert hass.states.get("sensor.feuerwehr_keyword").state == "BMA"
+    assert len(cleared) == 1
+
+
+async def test_restore_alarm_without_start(hass: HomeAssistant) -> None:
+    """Without its start time a running alarm is restored as ended."""
+    mock_restore_cache(
+        hass,
+        [State("binary_sensor.feuerwehr_alarm", "on", {"keyword": "THL"})],
+    )
+    await _setup(hass)
+
+    assert hass.states.get("binary_sensor.feuerwehr_alarm").state == "off"
+    assert hass.states.get("sensor.feuerwehr_keyword").state == "THL"
 
 
 async def test_webhook_recall_unit_filter(

@@ -149,8 +149,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: AlamosConfigEntry) -> bo
         )
         entry.async_on_unload(partial(webhook.async_unregister, hass, webhook_id))
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
-    if snapshot is not None:
-        manager.async_resume()
+    # A running alarm taken over on reload or restored after a restart gets
+    # its auto reset, or ends right away if that is already due.
+    manager.async_resume()
 
     return True
 

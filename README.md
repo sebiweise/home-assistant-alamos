@@ -134,7 +134,7 @@ gemeldeten Einheiten des Alarms und `feedback_deadline` die Frist ab Beginn des 
 
 | `event` | Wirkung |
 | --- | --- |
-| `recall` (oder `cancel`) | **Rückalarm**: beendet den Alarm und löst `alamos_alarm_cleared` mit `recall: true`, `keyword`, `unit` und `data` aus, auch wenn gerade kein Alarm aktiv ist. Ein Rückalarm einer anderen Einheit wird bei gesetztem Einheiten-Filter ignoriert |
+| `recall` (oder `cancel`) | **Rückalarm**: beendet den Alarm und löst `alamos_alarm_cleared` mit `recall: true`, `keyword`, `unit` und `data` aus, auch wenn gerade kein Alarm aktiv ist. Ein Rückalarm einer anderen Einheit wird bei gesetztem Einheiten-Filter ignoriert. Ein Alarm **ohne Stichwort** in den 30 Sekunden nach einem Rückalarm gehört zum Rückalarm (der aPager PRO meldet den Abbruch der abbestellten Einheit oft zusätzlich als Alarm) und startet keinen neuen Alarm (`result`: `merged`) |
 | `clear` (oder `reset`, `end`, `idle`, `off`) | Beendet den Alarm; das Event kommt nur, wenn ein Alarm aktiv war |
 
 > [!IMPORTANT]
@@ -255,7 +255,7 @@ Behandle den iCal-Link wie ein Passwort. In der App kannst du ihn jederzeit zur�
 
 | Entität | Beschreibung |
 | --- | --- |
-| `binary_sensor.<name>_alarm` | `on`, solange ein Alarm aktiv ist. Attribute: `keyword`, `unit`, `units` (alle alarmierten Einheiten, siehe „Mehrere Einheiten“), `source`, `data` (alle empfangenen Parameter, standardmäßig nicht im Verlauf gespeichert, siehe Optionen), `feedback_deadline` (bis wann eine Rückmeldung über die API möglich ist) |
+| `binary_sensor.<name>_alarm` | `on`, solange ein Alarm aktiv ist; ein laufender Alarm übersteht einen Neustart und endet weiterhin mit dem automatischen Zurücksetzen. Attribute: `keyword`, `unit`, `units` (alle alarmierten Einheiten, siehe „Mehrere Einheiten“), `source`, `data` (alle empfangenen Parameter, standardmäßig nicht im Verlauf gespeichert, siehe Optionen), `feedback_deadline` (bis wann eine Rückmeldung über die API möglich ist) |
 | `event.<name>_alarm_event` | Event-Entität mit den Event-Typen `alarm`, `test_alarm` und `cleared` (bei `event=recall` mit `recall: true`, `keyword`, `unit`, `data`) |
 | `event.<name>_alarm_event_webhook_<n>` | Event-Entität je Webhook, löst auch bei zusammengefassten Alarmen aus *(nur ab 2 Webhooks, siehe [Mehrere Webhooks](#mehrere-webhooks))* |
 | `sensor.<name>_keyword` | Stichwort des letzten Alarms |
