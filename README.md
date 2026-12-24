@@ -134,7 +134,7 @@ gemeldeten Einheiten des Alarms und `feedback_deadline` die Frist ab Beginn des 
 
 | `event` | Wirkung |
 | --- | --- |
-| `recall` (oder `cancel`) | **Rückalarm**: beendet den Alarm und löst `alamos_alarm_cleared` mit `recall: true`, `keyword`, `unit` und `data` aus, auch wenn gerade kein Alarm aktiv ist. Ein Rückalarm einer anderen Einheit wird bei gesetztem Einheiten-Filter ignoriert. Ein Alarm **ohne Stichwort** in den 30 Sekunden nach einem Rückalarm gehört zum Rückalarm (der aPager PRO meldet den Abbruch der abbestellten Einheit oft zusätzlich als Alarm) und startet keinen neuen Alarm (`result`: `merged`) |
+| `recall` (oder `cancel`) | **Rückalarm**: beendet den Alarm und löst `alamos_alarm_cleared` mit `recall: true`, `keyword`, `unit` und `data` aus, auch wenn gerade kein Alarm aktiv ist. Ein Rückalarm einer anderen Einheit wird bei gesetztem Einheiten-Filter ignoriert. Ein Alarm **ohne Stichwort** in den 30 Sekunden nach einem Rückalarm gehört zum Rückalarm (der aPager PRO meldet den Abbruch der abbestellten Einheit oft zusätzlich als Alarm) und startet keinen neuen Alarm (`result`: `merged`). Trifft er vor dem Rückalarm ein, gilt dasselbe, solange der Alarm noch läuft, ein Stichwort hat und diese Einheit schon enthält; ohne automatisches Zurücksetzen gilt er als neuer Alarm |
 | `clear` (oder `reset`, `end`, `idle`, `off`) | Beendet den Alarm; das Event kommt nur, wenn ein Alarm aktiv war |
 
 > [!IMPORTANT]

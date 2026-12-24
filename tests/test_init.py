@@ -530,6 +530,82 @@ async def test_alarm_without_keyword_after_recall(
     assert hass.states.get("sensor.feuerwehr_alarm_count").state == "3"
 
 
+async def test_alarm_without_keyword_before_recall(
+    hass: HomeAssistant, hass_client_no_auth, freezer
+) -> None:
+    """The cancellation is no new alarm either if it arrives before the recall."""
+    await _setup(hass)
+    alarms = async_capture_events(hass, EVENT_ALARM)
+    cleared = async_capture_events(hass, EVENT_ALARM_CLEARED)
+    client = await hass_client_no_auth()
+    url = f"/api/webhook/{WEBHOOK_ID}"
+
+    await client.post(url, json={"keyword": "F4", "unit": "LZ1"})
+    await client.post(url, json={"keyword": "F4", "unit": "IuK"})
+    await hass.async_block_till_done()
+    last_alarm = hass.states.get("sensor.feuerwehr_last_alarm").state
+    freezer.tick(timedelta(minutes=16))
+    resp = await client.post(url, json={"keyword": "", "unit": "iuk"})
+    assert await resp.text() == "merged"
+    await hass.async_block_till_done()
+    state = hass.states.get("binary_sensor.feuerwehr_alarm")
+    assert state.state == "on"
+    assert state.attributes["keyword"] == "F4"
+    assert state.attributes["units"] == ["LZ1", "IuK"]
+    assert not cleared
+
+    resp = await client.post(f"{url}?event=recall", json={"unit": "Abbruch IuK"})
+    assert await resp.text() == "cleared"
+    await hass.async_block_till_done()
+
+    assert hass.states.get("binary_sensor.feuerwehr_alarm").state == "off"
+    assert hass.states.get("sensor.feuerwehr_keyword").state == "F4"
+    assert hass.states.get("sensor.feuerwehr_last_alarm").state == last_alarm
+    assert hass.states.get("sensor.feuerwehr_alarm_count").state == "1"
+    assert len(alarms) == 1
+    assert len(cleared) == 1
+
+
+@pytest.mark.parametrize(
+    ("options", "first", "second"),
+    [
+        pytest.param(
+            {}, {"keyword": "F4", "unit": "LZ1"}, {"unit": "LZ2"}, id="other_unit"
+        ),
+        pytest.param({}, {"keyword": "F4", "unit": "LZ1"}, {}, id="no_unit"),
+        pytest.param({}, {"unit": "LZ1"}, {"unit": "LZ1"}, id="never_a_keyword"),
+        pytest.param(
+            {},
+            {"keyword": "F4", "unit": "LZ1"},
+            {"keyword": "F4", "unit": "LZ1"},
+            id="with_keyword",
+        ),
+        pytest.param(
+            {CONF_RESET_MINUTES: 0},
+            {"keyword": "F4", "unit": "LZ1"},
+            {"unit": "LZ1"},
+            id="no_auto_reset",
+        ),
+    ],
+)
+async def test_new_alarm_during_running_alarm(
+    hass: HomeAssistant, hass_client_no_auth, freezer, options, first, second
+) -> None:
+    """When in doubt, a webhook during a running alarm is a new alarm."""
+    await _setup(hass, **options)
+    alarms = async_capture_events(hass, EVENT_ALARM)
+    client = await hass_client_no_auth()
+    url = f"/api/webhook/{WEBHOOK_ID}"
+
+    await client.post(url, json=first)
+    freezer.tick(timedelta(minutes=16))
+    resp = await client.post(url, json=second)
+    assert await resp.text() == "ok"
+    await hass.async_block_till_done()
+    assert len(alarms) == 2
+    assert hass.states.get("sensor.feuerwehr_alarm_count").state == "2"
+
+
 async def test_restore_running_alarm(hass: HomeAssistant, freezer) -> None:
     """A running alarm survives a restart and still ends with the auto reset."""
     started = dt_util.utcnow() - timedelta(minutes=10)
