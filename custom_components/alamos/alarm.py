@@ -174,7 +174,8 @@ class AlamosAlarmManager:
         aPager PRO sent it for another unit of the same alarm. Webhooks without
         a keyword (e.g. a unit whose webhook does not transmit it) are merged
         too, so they cannot overwrite the keyword of the running alarm. A
-        webhook without a keyword right after a recall belongs to the recall.
+        webhook without a keyword right after a recall belongs to the recall,
+        one for a unit of the running alarm to that alarm.
         Every webhook counts an alarm once, merged or not.
         """
         state = self.state
@@ -216,6 +217,12 @@ class AlamosAlarmManager:
             _LOGGER.debug("Alarm without keyword merged into the last recall")
             return False
 
+        if keyword is None and self._is_known_unit_of_running_alarm(unit):
+            # The same cancellation, but received before its recall webhook:
+            # the order of the two calls is not guaranteed.
+            _LOGGER.debug("Alarm without keyword merged into the running alarm")
+            return False
+
         if state.active:
             # The new alarm replaces the running one. Its webhooks get
             # "cleared" first, as for every other end of an alarm; the alarm
@@ -237,6 +244,22 @@ class AlamosAlarmManager:
         self._notify(event_type, event_data)
         self._notify_webhook(webhook, event_type, event_data)
         return True
+
+    def _is_known_unit_of_running_alarm(self, unit: str | None) -> bool:
+        """Return True if the running alarm already reported the unit.
+
+        An alarm without keyword or without auto reset never matches: there a
+        webhook without keyword may well be a new alarm, which must not be
+        dropped.
+        """
+        state = self.state
+        return (
+            state.active
+            and state.keyword is not None
+            and self._reset_minutes > 0
+            and bool(unit)
+            and _has_unit(state.units, unit[:MAX_UNIT_LENGTH])
+        )
 
     def _alarm_event_data(
         self, unit: str | None, data: dict[str, Any], webhook: int
