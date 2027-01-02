@@ -316,6 +316,10 @@ data:
 Ohne die Option „Rohdaten im Verlauf speichern“ fehlt `data` in beiden Events. Die Rohdaten stehen dann weiter im
 Attribut `data` des Alarm-Sensors und der Event-Entität, etwa für `{{ state_attr('binary_sensor.feuerwehr_alarm', 'data') }}`.
 
+Beide Events erscheinen im **Logbuch**, z. B. „Feuerwehr Alarm: B3 (LZ1)“, „Probealarm: …“, „Rückalarm: …“ oder
+„Alarm beendet“, verknüpft mit dem Alarm-Sensor. Die Texte sind deutsch, wenn Home Assistant auf Deutsch eingestellt
+ist, sonst englisch.
+
 ## Blueprints
 
 Fertige Automationen zum Importieren. Sie liegen in [`blueprints/automation/alamos`](blueprints/automation/alamos)
