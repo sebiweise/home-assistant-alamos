@@ -230,6 +230,9 @@
     "no_subscription": {
       "message": "The smart home subscription or licence is missing (HTTP 409)."
     },
+    "no_alarm": {
+      "message": "No alarm within the last 3 minutes, the feedback was not stored."
+    },
     "api_error": {
       "message": "Error communicating with the Alamos API: {error}"
     }

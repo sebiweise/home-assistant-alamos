@@ -230,6 +230,9 @@
     "no_subscription": {
       "message": "Smart-Home-Abo oder Lizenz fehlt (HTTP 409)."
     },
+    "no_alarm": {
+      "message": "Kein Alarm in den letzten 3 Minuten, die Rückmeldung wurde nicht gespeichert."
+    },
     "api_error": {
       "message": "Fehler bei der Kommunikation mit der Alamos-API: {error}"
     }

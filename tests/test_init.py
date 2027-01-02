@@ -222,11 +222,23 @@ async def test_send_feedback(hass: HomeAssistant, aioclient_mock) -> None:
 
     aioclient_mock.clear_requests()
     aioclient_mock.get(FEEDBACK_URL, status=204)
-    await hass.services.async_call(
-        "button", "press", {"entity_id": "button.feuerwehr_reject_alarm"}, blocking=True
-    )
+    # Without an alarm to answer, the button fails visibly in the frontend.
+    with pytest.raises(HomeAssistantError) as err:
+        await hass.services.async_call(
+            "button",
+            "press",
+            {"entity_id": "button.feuerwehr_reject_alarm"},
+            blocking=True,
+        )
+    assert err.value.translation_key == "no_alarm"
     assert aioclient_mock.mock_calls[0][1].query["mode"] == "reject"
     assert hass.states.get("sensor.feuerwehr_last_feedback").state == "no_alarm"
+
+    # The service answers without an error, automations read the result.
+    response = await hass.services.async_call(
+        DOMAIN, "send_feedback", {"mode": "reject"}, blocking=True, return_response=True
+    )
+    assert response["results"][0]["result"] == "no_alarm"
 
 
 async def test_send_feedback_invalid_key(hass: HomeAssistant, aioclient_mock) -> None:
