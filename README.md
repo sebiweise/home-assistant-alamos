@@ -177,6 +177,9 @@ Probealarme und Rückalarme mehrerer Einheiten werden ebenfalls nur einmal gemel
     logs:
       custom_components.alamos: debug
   ```
+- Für ein Issue hilft die Datei unter **Einstellungen → Geräte & Dienste → Alamos → ⋮ → Diagnosedaten herunterladen**:
+  Optionen, Alarmzustand, letzte Rückmeldung und letzter Webhook-Aufruf. API-Schlüssel und Webhook-IDs sind geschwärzt,
+  von den Rohdaten stehen nur die Parameternamen drin, keine Werte.
 - Die Smart-Home-Funktionen (Webhooks, API) brauchen das kostenpflichtige **Smart-Home-Paket** in der App. Bei Fragen dazu hilft der Alamos-Support, nicht der Betreiber deines FE2-Systems.
 
 Für Rückalarme/Alarmabbrüche legst du einen **zweiten Webhook** mit der URL `…?event=recall` an und lässt ihn nur bei
