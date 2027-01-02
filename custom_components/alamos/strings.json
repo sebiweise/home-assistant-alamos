@@ -40,10 +40,13 @@
           "test_keywords": "If the keyword contains one of these terms (e.g. \"Probealarm\"), only the `test_alarm` event is fired; the alarm sensor stays off.",
           "reset_minutes": "Use 0 for AMweb with a \"no alarm open anymore\" URL.",
           "webhook_count": "Number of webhooks (1–5) with their own alarm count. All 5 webhook URLs above are always active; `?event=recall` and `?event=clear` work with every URL.",
-          "record_raw_data": "The attribute `data` contains all received parameters, possibly the address of the incident or personal data. It is always available in the current state; enable this to also store it in the history (recorder).",
+          "record_raw_data": "The attribute `data` contains all received parameters, possibly the address of the incident or personal data. It is always available in the current state; enable this to also store it in the history (recorder) and to add it to the events `alamos_alarm` and `alamos_alarm_cleared`, which the recorder stores too.",
           "api_url": "Only change this if Alamos moves the API. Use https://: the API key is part of every feedback request."
         }
       }
+    },
+    "error": {
+      "invalid_api_url": "Enter a URL with a host name, starting with https:// (or http://)."
     }
   },
   "entity": {
@@ -229,6 +232,9 @@
     },
     "no_subscription": {
       "message": "The smart home subscription or licence is missing (HTTP 409)."
+    },
+    "no_alarm": {
+      "message": "No alarm within the last 3 minutes, the feedback was not stored."
     },
     "api_error": {
       "message": "Error communicating with the Alamos API: {error}"

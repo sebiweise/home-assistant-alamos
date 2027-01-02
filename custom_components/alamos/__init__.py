@@ -33,6 +33,7 @@ from .api import (
 )
 from .const import (
     ATTR_CONFIG_ENTRY_ID,
+    ATTR_DATA,
     ATTR_MODE,
     ATTR_SUPPRESS_NOTIFICATION,
     ATTR_WEBHOOK,
@@ -40,12 +41,14 @@ from .const import (
     CONF_API_KEY,
     CONF_API_URL,
     CONF_FAVORITE_UNIT,
+    CONF_RECORD_RAW_DATA,
     CONF_RESET_MINUTES,
     CONF_SUPPRESS_NOTIFICATION,
     CONF_WEBHOOK_COUNT,
     CONF_WEBHOOK_ID,
     DATA_ALARM_SNAPSHOTS,
     DEFAULT_API_URL,
+    DEFAULT_RECORD_RAW_DATA,
     DEFAULT_RESET_MINUTES,
     DEFAULT_WEBHOOK_COUNT,
     DOMAIN,
@@ -123,9 +126,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: AlamosConfigEntry) -> bo
     _async_check_api_url(hass, entry, api_url if client else None)
 
     entry.runtime_data = AlamosRuntimeData(manager=manager, client=client)
+    # The recorder stores every bus event with its data, so the raw webhook
+    # data (address of the incident, personal data) only goes on the bus if
+    # it may be stored in the history.
+    with_raw_data = options.get(CONF_RECORD_RAW_DATA, DEFAULT_RECORD_RAW_DATA)
 
     @callback
     def _fire_bus_event(event_type: str, data: dict[str, Any]) -> None:
+        if not with_raw_data:
+            data = {key: value for key, value in data.items() if key != ATTR_DATA}
         hass.bus.async_fire(
             EVENT_ALARM_CLEARED if event_type == EVENT_TYPE_CLEARED else EVENT_ALARM,
             {ATTR_CONFIG_ENTRY_ID: entry.entry_id, "name": entry.title, **data},

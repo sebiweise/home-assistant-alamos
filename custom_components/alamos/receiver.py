@@ -67,7 +67,9 @@ async def _async_read_payload(request: web.Request) -> dict[str, Any]:
 
     try:
         body = json.loads(raw)
-    except ValueError:
+    except (ValueError, RecursionError):
+        # Not JSON, or nested too deeply to parse: the query parameters may
+        # still carry the alarm, so the body is kept as text.
         data["body"] = raw
         return data
 
