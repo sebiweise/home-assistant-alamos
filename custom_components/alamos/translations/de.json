@@ -44,6 +44,9 @@
           "api_url": "Nur ändern, falls Alamos die API umzieht. https:// verwenden: Der API-Schlüssel ist Teil jeder Rückmeldung."
         }
       }
+    },
+    "error": {
+      "invalid_api_url": "Gib eine URL mit Hostnamen ein, die mit https:// (oder http://) beginnt."
     }
   },
   "entity": {
