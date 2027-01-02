@@ -15,6 +15,8 @@ let an alarm through rather than drop it.
 - `alarm.py`: `AlamosAlarmManager` (alarm state, listeners, auto reset,
   merging of webhooks per alarm, feedback deadline)
 - `api.py`: `AlamosApiClient` for the feedback API and its errors
+- `logbook.py`: logbook texts for the bus events (German or English by
+  the Home Assistant language, logbook texts have no translation files)
 - `config_flow.py`: config and options flow (options in `entry.options`,
   webhook ID in `entry.data`)
 - Entities: `binary_sensor.py`, `event.py`, `sensor.py`, `button.py`, shared
@@ -24,7 +26,7 @@ let an alarm through rather than drop it.
 - Blueprints: `blueprints/automation/alamos/`
 - Tests: `tests/test_init.py`, `tests/test_blueprints.py` (blueprints run in
   Home Assistant), `tests/test_brand.py`, `tests/test_translations.py`
-  (en.json equals strings.json, de.json has the same keys), `tests/test_api.py`
+  (en.json equals strings.json, de.json has the same keys), `tests/test_api.py`, `tests/test_logbook.py`
 
 ## Workflow
 

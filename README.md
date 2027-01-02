@@ -310,6 +310,10 @@ data:
 | `alamos_alarm` | `config_entry_id`, `name`, `keyword`, `unit`, `units`, `data`, `test` (`true` bei Probealarm), `webhook` (Nummer des Webhooks), `feedback_deadline` (ISO-Zeitstempel, Alarm + 3 Minuten) |
 | `alamos_alarm_cleared` | `config_entry_id`, `name`; bei `event=recall` zusätzlich `recall: true`, `keyword`, `unit`, `units`, `webhook`, `data` |
 
+Beide Events erscheinen im **Logbuch**, z. B. „Feuerwehr Alarm: B3 (LZ1)“, „Probealarm: …“, „Rückalarm: …“ oder
+„Alarm beendet“, verknüpft mit dem Alarm-Sensor. Die Texte sind deutsch, wenn Home Assistant auf Deutsch eingestellt
+ist, sonst englisch.
+
 ## Blueprints
 
 Fertige Automationen zum Importieren. Sie liegen in [`blueprints/automation/alamos`](blueprints/automation/alamos)
