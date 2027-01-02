@@ -46,7 +46,7 @@
       }
     },
     "error": {
-      "invalid_api_url": "Enter a URL starting with https:// (or http://), e.g. https://alamos-backend.ey.r.appspot.com."
+      "invalid_api_url": "Enter a URL with a host name, starting with https:// (or http://)."
     }
   },
   "entity": {
