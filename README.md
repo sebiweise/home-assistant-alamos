@@ -76,7 +76,7 @@ Unter **Einstellungen → Geräte & Dienste → Alamos → Konfigurieren** lasse
 | Stichwörter für Probealarme | Enthält das Stichwort einen dieser Begriffe (z. B. `Probealarm`, `Test`), wird nur das Ereignis `test_alarm` ausgelöst. Alarm-Sensor und Zähler bleiben unverändert |
 | Parametername Stichwort / Einheit | Falls in der aPager-PRO-App umbenannt (Standard `keyword` / `unit`) |
 | Rohdaten im Verlauf speichern | Standardmäßig aus. Das Attribut `data` (alle empfangenen Parameter, unter Umständen mit Einsatzadresse oder Personendaten) steht dann nur im aktuellen Zustand, z. B. für Templates und Automationen, und wird nicht im Verlauf (Recorder) gespeichert. Die Events `alamos_alarm` und `alamos_alarm_cleared` enthalten `data` dann nicht, weil der Recorder jedes Event mit seinen Daten speichert. Einschalten, um es wie in früheren Versionen auch im Verlauf und in den Events zu behalten |
-| API-Basis-URL | Nur ändern, falls Alamos den Server wechselt. Eine `http://`-URL ist erlaubt (z. B. für einen Server im lokalen Netz), erzeugt aber eine Reparaturmeldung, weil der API-Schlüssel dann unverschlüsselt übertragen wird |
+| API-Basis-URL | Nur ändern, falls Alamos den Server wechselt. Eine `http://`-URL ist erlaubt (z. B. für einen Server im lokalen Netz), erzeugt aber eine Reparaturmeldung, weil der API-Schlüssel dann unverschlüsselt übertragen wird. Eine URL ohne `http://`/`https://` oder ohne Host lehnt der Dialog ab. Leer lassen setzt den Standard-Server |
 
 Speicherst du die Optionen während eines laufenden Alarms, bleibt der Alarm mit Stichwort und Einheiten erhalten. Das
 automatische Zurücksetzen zählt weiter ab Beginn des Alarms, mit der neu eingestellten Zeit. Ist diese Zeit schon
@@ -266,7 +266,7 @@ Behandle den iCal-Link wie ein Passwort. In der App kannst du ihn jederzeit zur�
 | `sensor.<name>_alarm_count_webhook_<n>` | Anzahl Alarme je Webhook *(Diagnose, nur ab 2 Webhooks)* |
 | `sensor.<name>_last_feedback` | Ergebnis der letzten API-Rückmeldung *(nur mit API-Schlüssel)* |
 | `button.<name>_accept_alarm` | Alarm zusagen *(nur mit API-Schlüssel)* |
-| `button.<name>_reject_alarm` | Alarm absagen *(nur mit API-Schlüssel)* |
+| `button.<name>_reject_alarm` | Alarm absagen *(nur mit API-Schlüssel)*. Findet die API keinen Alarm der letzten 3 Minuten, zeigen beide Buttons eine Fehlermeldung, und der Sensor „Letzte Rückmeldung“ steht auf `no_alarm` |
 | `button.<name>_reset_alarm_count` | Setzt den Alarmzähler und alle Webhook-Zähler auf 0 *(Konfiguration)* |
 
 ## Services

@@ -44,6 +44,9 @@
           "api_url": "Nur ändern, falls Alamos die API umzieht. https:// verwenden: Der API-Schlüssel ist Teil jeder Rückmeldung."
         }
       }
+    },
+    "error": {
+      "invalid_api_url": "Gib eine URL mit Hostnamen ein, die mit https:// (oder http://) beginnt."
     }
   },
   "entity": {
@@ -229,6 +232,9 @@
     },
     "no_subscription": {
       "message": "Smart-Home-Abo oder Lizenz fehlt (HTTP 409)."
+    },
+    "no_alarm": {
+      "message": "Kein Alarm in den letzten 3 Minuten, die Rückmeldung wurde nicht gespeichert."
     },
     "api_error": {
       "message": "Fehler bei der Kommunikation mit der Alamos-API: {error}"

@@ -44,6 +44,9 @@
           "api_url": "Only change this if Alamos moves the API. Use https://: the API key is part of every feedback request."
         }
       }
+    },
+    "error": {
+      "invalid_api_url": "Enter a URL with a host name, starting with https:// (or http://)."
     }
   },
   "entity": {
@@ -229,6 +232,9 @@
     },
     "no_subscription": {
       "message": "The smart home subscription or licence is missing (HTTP 409)."
+    },
+    "no_alarm": {
+      "message": "No alarm within the last 3 minutes, the feedback was not stored."
     },
     "api_error": {
       "message": "Error communicating with the Alamos API: {error}"
