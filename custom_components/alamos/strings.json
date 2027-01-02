@@ -44,6 +44,9 @@
           "api_url": "Only change this if Alamos moves the API. Use https://: the API key is part of every feedback request."
         }
       }
+    },
+    "error": {
+      "invalid_api_url": "Enter a URL starting with https:// (or http://), e.g. https://alamos-backend.ey.r.appspot.com."
     }
   },
   "entity": {

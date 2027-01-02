@@ -44,6 +44,9 @@
           "api_url": "Nur ändern, falls Alamos die API umzieht. https:// verwenden: Der API-Schlüssel ist Teil jeder Rückmeldung."
         }
       }
+    },
+    "error": {
+      "invalid_api_url": "Gib eine URL ein, die mit https:// (oder http://) beginnt, z. B. https://alamos-backend.ey.r.appspot.com."
     }
   },
   "entity": {

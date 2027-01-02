@@ -432,6 +432,29 @@ async def test_feedback_deadline(
     assert state.attributes["feedback_deadline"] == expected
 
 
+@pytest.mark.parametrize(
+    "api_url", ["alamos", "ftp://alamos.example", "https://", "http:///path"]
+)
+async def test_options_flow_invalid_api_url(hass: HomeAssistant, api_url: str) -> None:
+    """An API URL without http(s) or host is rejected with an error."""
+    entry = await _setup(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"api_url": api_url, "reset_minutes": 5}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"api_url": "invalid_api_url"}
+    assert entry.options[CONF_RESET_MINUTES] == 30
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"api_url": " https://fe2.example/ ", "reset_minutes": 5}
+    )
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options[CONF_API_URL] == "https://fe2.example/"
+    assert entry.options[CONF_RESET_MINUTES] == 5
+
+
 async def test_options_flow_lists(hass: HomeAssistant) -> None:
     """List options are stripped and empty items removed."""
     entry = await _setup(hass)
