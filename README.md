@@ -266,7 +266,7 @@ Behandle den iCal-Link wie ein Passwort. In der App kannst du ihn jederzeit zur�
 | `sensor.<name>_alarm_count_webhook_<n>` | Anzahl Alarme je Webhook *(Diagnose, nur ab 2 Webhooks)* |
 | `sensor.<name>_last_feedback` | Ergebnis der letzten API-Rückmeldung *(nur mit API-Schlüssel)* |
 | `button.<name>_accept_alarm` | Alarm zusagen *(nur mit API-Schlüssel)* |
-| `button.<name>_reject_alarm` | Alarm absagen *(nur mit API-Schlüssel)* |
+| `button.<name>_reject_alarm` | Alarm absagen *(nur mit API-Schlüssel)*. Findet die API keinen Alarm der letzten 3 Minuten, zeigen beide Buttons eine Fehlermeldung, und der Sensor „Letzte Rückmeldung“ steht auf `no_alarm` |
 | `button.<name>_reset_alarm_count` | Setzt den Alarmzähler und alle Webhook-Zähler auf 0 *(Konfiguration)* |
 
 ## Services
