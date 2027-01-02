@@ -187,6 +187,28 @@ async def test_webhook_body_with_bad_charset(
     assert hass.states.get("sensor.feuerwehr_keyword").state == "B3"
 
 
+async def test_webhook_deeply_nested_json(
+    hass: HomeAssistant, hass_client_no_auth
+) -> None:
+    """A body too deeply nested to parse does not lose the query alarm."""
+    await _setup(hass)
+    client = await hass_client_no_auth()
+    depth = 100_000
+    resp = await client.post(
+        f"/api/webhook/{WEBHOOK_ID}?keyword=B3&unit=LZ1",
+        data="[" * depth + "]" * depth,
+        headers={"Content-Type": "application/json"},
+    )
+    assert resp.status == HTTPStatus.OK
+    assert await resp.text() == "ok"
+    state = hass.states.get("binary_sensor.feuerwehr_alarm")
+    assert state.state == "on"
+    assert state.attributes["keyword"] == "B3"
+    assert state.attributes["unit"] == "LZ1"
+    last = hass.states.get("sensor.feuerwehr_last_webhook")
+    assert last.attributes["result"] == "ok"
+
+
 async def test_long_keyword_truncated(hass: HomeAssistant, hass_client_no_auth) -> None:
     """A keyword longer than 255 characters is shortened for the state."""
     await _setup(hass)
