@@ -75,8 +75,8 @@ Unter **Einstellungen → Geräte & Dienste → Alamos → Konfigurieren** lasse
 | Favoriten-Einheit | Werden mehrere Einheiten alarmiert, steht diese Einheit immer an erster Stelle (Sensor „Einheit“, Attribute `unit` und `units`), egal in welcher Reihenfolge die Webhooks ankommen. Groß-/Kleinschreibung egal |
 | Stichwörter für Probealarme | Enthält das Stichwort einen dieser Begriffe (z. B. `Probealarm`, `Test`), wird nur das Ereignis `test_alarm` ausgelöst. Alarm-Sensor und Zähler bleiben unverändert |
 | Parametername Stichwort / Einheit | Falls in der aPager-PRO-App umbenannt (Standard `keyword` / `unit`) |
-| Rohdaten im Verlauf speichern | Standardmäßig aus. Das Attribut `data` (alle empfangenen Parameter, unter Umständen mit Einsatzadresse oder Personendaten) steht dann nur im aktuellen Zustand, z. B. für Templates und Automationen, und wird nicht im Verlauf (Recorder) gespeichert. Einschalten, um es wie in früheren Versionen auch im Verlauf zu behalten |
-| API-Basis-URL | Nur ändern, falls Alamos den Server wechselt. Eine `http://`-URL ist erlaubt (z. B. für einen Server im lokalen Netz), erzeugt aber eine Reparaturmeldung, weil der API-Schlüssel dann unverschlüsselt übertragen wird |
+| Rohdaten im Verlauf speichern | Standardmäßig aus. Das Attribut `data` (alle empfangenen Parameter, unter Umständen mit Einsatzadresse oder Personendaten) steht dann nur im aktuellen Zustand, z. B. für Templates und Automationen, und wird nicht im Verlauf (Recorder) gespeichert. Die Events `alamos_alarm` und `alamos_alarm_cleared` enthalten `data` dann nicht, weil der Recorder jedes Event mit seinen Daten speichert. Einschalten, um es wie in früheren Versionen auch im Verlauf und in den Events zu behalten |
+| API-Basis-URL | Nur ändern, falls Alamos den Server wechselt. Eine `http://`-URL ist erlaubt (z. B. für einen Server im lokalen Netz), erzeugt aber eine Reparaturmeldung, weil der API-Schlüssel dann unverschlüsselt übertragen wird. Eine URL ohne `http://`/`https://` oder ohne Host lehnt der Dialog ab. Leer lassen setzt den Standard-Server |
 
 Speicherst du die Optionen während eines laufenden Alarms, bleibt der Alarm mit Stichwort und Einheiten erhalten. Das
 automatische Zurücksetzen zählt weiter ab Beginn des Alarms, mit der neu eingestellten Zeit. Ist diese Zeit schon
@@ -269,7 +269,7 @@ Behandle den iCal-Link wie ein Passwort. In der App kannst du ihn jederzeit zur�
 | `sensor.<name>_alarm_count_webhook_<n>` | Anzahl Alarme je Webhook *(Diagnose, nur ab 2 Webhooks)* |
 | `sensor.<name>_last_feedback` | Ergebnis der letzten API-Rückmeldung *(nur mit API-Schlüssel)* |
 | `button.<name>_accept_alarm` | Alarm zusagen *(nur mit API-Schlüssel)* |
-| `button.<name>_reject_alarm` | Alarm absagen *(nur mit API-Schlüssel)* |
+| `button.<name>_reject_alarm` | Alarm absagen *(nur mit API-Schlüssel)*. Findet die API keinen Alarm der letzten 3 Minuten, zeigen beide Buttons eine Fehlermeldung, und der Sensor „Letzte Rückmeldung“ steht auf `no_alarm` |
 | `button.<name>_reset_alarm_count` | Setzt den Alarmzähler und alle Webhook-Zähler auf 0 *(Konfiguration)* |
 
 ## Services
@@ -310,8 +310,11 @@ data:
 
 | Event | Daten |
 | --- | --- |
-| `alamos_alarm` | `config_entry_id`, `name`, `keyword`, `unit`, `units`, `data`, `test` (`true` bei Probealarm), `webhook` (Nummer des Webhooks), `feedback_deadline` (ISO-Zeitstempel, Alarm + 3 Minuten) |
-| `alamos_alarm_cleared` | `config_entry_id`, `name`; bei `event=recall` zusätzlich `recall: true`, `keyword`, `unit`, `units`, `webhook`, `data` |
+| `alamos_alarm` | `config_entry_id`, `name`, `keyword`, `unit`, `units`, `data` (nur mit der Option „Rohdaten im Verlauf speichern“), `test` (`true` bei Probealarm), `webhook` (Nummer des Webhooks), `feedback_deadline` (ISO-Zeitstempel, Alarm + 3 Minuten) |
+| `alamos_alarm_cleared` | `config_entry_id`, `name`; bei `event=recall` zusätzlich `recall: true`, `keyword`, `unit`, `units`, `webhook` und `data` (nur mit der Option „Rohdaten im Verlauf speichern“) |
+
+Ohne die Option „Rohdaten im Verlauf speichern“ fehlt `data` in beiden Events. Die Rohdaten stehen dann weiter im
+Attribut `data` des Alarm-Sensors und der Event-Entität, etwa für `{{ state_attr('binary_sensor.feuerwehr_alarm', 'data') }}`.
 
 ## Blueprints
 

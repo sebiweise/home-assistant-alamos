@@ -40,10 +40,13 @@
           "test_keywords": "Enthält das Stichwort einen dieser Begriffe (z. B. „Probealarm“), wird nur das Ereignis `test_alarm` ausgelöst; der Alarm-Sensor bleibt aus.",
           "reset_minutes": "Für AMweb mit „kein Alarm mehr offen“-URL kann 0 gewählt werden.",
           "webhook_count": "Für wie viele Webhooks (1–5) es einen eigenen Alarmzähler gibt. Alle 5 Webhook-URLs oben sind immer aktiv; `?event=recall` und `?event=clear` funktionieren mit jeder URL.",
-          "record_raw_data": "Das Attribut `data` enthält alle empfangenen Parameter, unter Umständen die Einsatzadresse oder personenbezogene Daten. Im aktuellen Zustand steht es immer zur Verfügung; aktivieren, um es auch im Verlauf (Recorder) zu speichern.",
+          "record_raw_data": "Das Attribut `data` enthält alle empfangenen Parameter, unter Umständen die Einsatzadresse oder personenbezogene Daten. Im aktuellen Zustand steht es immer zur Verfügung; aktivieren, um es auch im Verlauf (Recorder) zu speichern und den Events `alamos_alarm` und `alamos_alarm_cleared` mitzugeben, die der Recorder ebenfalls speichert.",
           "api_url": "Nur ändern, falls Alamos die API umzieht. https:// verwenden: Der API-Schlüssel ist Teil jeder Rückmeldung."
         }
       }
+    },
+    "error": {
+      "invalid_api_url": "Gib eine URL mit Hostnamen ein, die mit https:// (oder http://) beginnt."
     }
   },
   "entity": {
@@ -229,6 +232,9 @@
     },
     "no_subscription": {
       "message": "Smart-Home-Abo oder Lizenz fehlt (HTTP 409)."
+    },
+    "no_alarm": {
+      "message": "Kein Alarm in den letzten 3 Minuten, die Rückmeldung wurde nicht gespeichert."
     },
     "api_error": {
       "message": "Fehler bei der Kommunikation mit der Alamos-API: {error}"

@@ -7,10 +7,16 @@ from dataclasses import dataclass
 from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import AlamosConfigEntry, async_send_feedback
-from .const import FEEDBACK_MODE_ACCEPT, FEEDBACK_MODE_REJECT
+from .const import (
+    DOMAIN,
+    FEEDBACK_MODE_ACCEPT,
+    FEEDBACK_MODE_REJECT,
+    FEEDBACK_RESULT_NO_ALARM,
+)
 from .entity import AlamosEntity
 
 
@@ -69,8 +75,12 @@ class AlamosFeedbackButton(AlamosEntity, ButtonEntity):
         """Buttons have no state that depends on the alarm."""
 
     async def async_press(self) -> None:
-        """Send the feedback."""
-        await async_send_feedback(self._entry, self.entity_description.mode)
+        """Send the feedback, fail visibly if there was no alarm to answer."""
+        result = await async_send_feedback(self._entry, self.entity_description.mode)
+        if result["result"] == FEEDBACK_RESULT_NO_ALARM:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="no_alarm"
+            )
 
 
 class AlamosResetCountButton(AlamosEntity, ButtonEntity):

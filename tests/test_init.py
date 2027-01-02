@@ -187,6 +187,28 @@ async def test_webhook_body_with_bad_charset(
     assert hass.states.get("sensor.feuerwehr_keyword").state == "B3"
 
 
+async def test_webhook_deeply_nested_json(
+    hass: HomeAssistant, hass_client_no_auth
+) -> None:
+    """A body too deeply nested to parse does not lose the query alarm."""
+    await _setup(hass)
+    client = await hass_client_no_auth()
+    depth = 100_000
+    resp = await client.post(
+        f"/api/webhook/{WEBHOOK_ID}?keyword=B3&unit=LZ1",
+        data="[" * depth + "]" * depth,
+        headers={"Content-Type": "application/json"},
+    )
+    assert resp.status == HTTPStatus.OK
+    assert await resp.text() == "ok"
+    state = hass.states.get("binary_sensor.feuerwehr_alarm")
+    assert state.state == "on"
+    assert state.attributes["keyword"] == "B3"
+    assert state.attributes["unit"] == "LZ1"
+    last = hass.states.get("sensor.feuerwehr_last_webhook")
+    assert last.attributes["result"] == "ok"
+
+
 async def test_long_keyword_truncated(hass: HomeAssistant, hass_client_no_auth) -> None:
     """A keyword longer than 255 characters is shortened for the state."""
     await _setup(hass)
@@ -222,11 +244,23 @@ async def test_send_feedback(hass: HomeAssistant, aioclient_mock) -> None:
 
     aioclient_mock.clear_requests()
     aioclient_mock.get(FEEDBACK_URL, status=204)
-    await hass.services.async_call(
-        "button", "press", {"entity_id": "button.feuerwehr_reject_alarm"}, blocking=True
-    )
+    # Without an alarm to answer, the button fails visibly in the frontend.
+    with pytest.raises(HomeAssistantError) as err:
+        await hass.services.async_call(
+            "button",
+            "press",
+            {"entity_id": "button.feuerwehr_reject_alarm"},
+            blocking=True,
+        )
+    assert err.value.translation_key == "no_alarm"
     assert aioclient_mock.mock_calls[0][1].query["mode"] == "reject"
     assert hass.states.get("sensor.feuerwehr_last_feedback").state == "no_alarm"
+
+    # The service answers without an error, automations read the result.
+    response = await hass.services.async_call(
+        DOMAIN, "send_feedback", {"mode": "reject"}, blocking=True, return_response=True
+    )
+    assert response["results"][0]["result"] == "no_alarm"
 
 
 async def test_send_feedback_invalid_key(hass: HomeAssistant, aioclient_mock) -> None:
@@ -430,6 +464,29 @@ async def test_feedback_deadline(
     assert alarms[0].data["test"] is False
     state = hass.states.get("binary_sensor.feuerwehr_alarm")
     assert state.attributes["feedback_deadline"] == expected
+
+
+@pytest.mark.parametrize(
+    "api_url", ["alamos", "ftp://alamos.example", "https://", "http:///path"]
+)
+async def test_options_flow_invalid_api_url(hass: HomeAssistant, api_url: str) -> None:
+    """An API URL without http(s) or host is rejected with an error."""
+    entry = await _setup(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"api_url": api_url, "reset_minutes": 5}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"api_url": "invalid_api_url"}
+    assert entry.options[CONF_RESET_MINUTES] == 30
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"api_url": " https://fe2.example/ ", "reset_minutes": 5}
+    )
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options[CONF_API_URL] == "https://fe2.example/"
+    assert entry.options[CONF_RESET_MINUTES] == 5
 
 
 async def test_options_flow_lists(hass: HomeAssistant) -> None:
