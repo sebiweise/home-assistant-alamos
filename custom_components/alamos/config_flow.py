@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 import voluptuous as vol
+from yarl import URL
 
 from homeassistant.components import webhook
 from homeassistant.config_entries import (
@@ -164,6 +165,15 @@ def _clean_options(user_input: dict[str, Any]) -> dict[str, Any]:
     return options
 
 
+def _is_valid_api_url(url: str) -> bool:
+    """Return True for an http(s) URL with a host."""
+    try:
+        parsed = URL(url)
+    except ValueError:
+        return False
+    return parsed.scheme in ("http", "https") and bool(parsed.host)
+
+
 class AlamosConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Alamos."""
 
@@ -237,12 +247,18 @@ class AlamosOptionsFlow(OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Manage the options."""
+        errors: dict[str, str] = {}
+        options = dict(self.config_entry.options)
         if user_input is not None:
-            return self.async_create_entry(data=_clean_options(user_input))
+            options = _clean_options(user_input)
+            if _is_valid_api_url(options[CONF_API_URL]):
+                return self.async_create_entry(data=options)
+            errors[CONF_API_URL] = "invalid_api_url"
 
         return self.async_show_form(
             step_id="init",
-            data_schema=_options_schema(dict(self.config_entry.options)),
+            data_schema=_options_schema(options),
+            errors=errors,
             description_placeholders=_webhook_placeholders(
                 self.hass, entry_webhook_ids(self.config_entry)
             ),
